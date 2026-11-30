@@ -33,7 +33,6 @@ def report(baseline):
     marker = f'<!-- specification-exports:{repository}:{tag} -->'
     head = run('git', 'rev-parse', 'HEAD').decode().strip()
     base_tag = env['BASE_EXPORT_TAG']
-    compare = f'{server}/{repository}/compare/{quote(base_tag, safe="")}..{quote(tag, safe="")}'
     introduction = ('Hello, I am just a small bot 🥺. I exported all our test specifications using '
                     'Dataspecer from this pull request (the code here, merged with the base branch)')
     if baseline:
@@ -55,9 +54,10 @@ def report(baseline):
                       f'and {modified} modified files**. You should check them before merging this PR.', '']
         else:
             lines += ['✅ Everything is intact! The exported files are identical to the base branch.', '']
+        compare = f'{server}/{repository}/compare/{base}..{quote(tag, safe="")}'
+        lines += [f'[Compare with the base branch]({compare})', '']
     else:
         lines += ['⚠️ Comparison unavailable: the base branch exports have not been published yet.', '']
-    lines += [f'[Compare with the base branch]({compare})', '']
     base_image = snapshot_image(base) if baseline else 'unavailable (no published base export)'
     lines += ['Comparison images:', '',
               f'- PR tag <code>{html.escape(tag)}</code>: {snapshot_image(head)}.',

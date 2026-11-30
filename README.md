@@ -127,18 +127,20 @@ reference, optional PR details, specifications SHA, and workflow run URL.
 
 When `pr_number` is supplied, a successful publication creates or updates a report comment on that PR
 in `source_repository` (default: `dataspecer/dataspecer`). The comment links to
-`https://github.com/dataspecer/ci-exports/compare/branch-main..pr-123` for tag
+`https://github.com/dataspecer/ci-exports/compare/<base-export-commit-sha>..pr-123` for tag
 `pr-123` on a PR targeting `main`, using the configured export repository.
 The bot resolves the PR's current base branch through the
 application repository API and uses its `branch-<base>` export tag (with invalid
 Docker tag character sequences replaced by `-`, matching the image pipeline).
-The PR tag is the comparison target. Two dots compare the snapshots directly,
+The base is pinned to the full export commit SHA used for the report's file counts,
+so later base branch publications do not change that baseline. The PR tag remains
+the comparison target. Two dots compare the snapshots directly,
 without needing a shared ancestor. Publish the target base branch exports at least once before
 using these comparisons. The report starts with a short bot introduction and says whether
 exports are identical or gives counts of added, removed, and modified files
-(including file type changes as modifications). It includes the branch comparison
+(including file type changes as modifications). It includes the comparison
 link and the original PR commit’s linked seven-character SHA and first message line, and explicitly
-reports a missing baseline. The comparison link follows current branch tips.
+reports a missing baseline, omitting the comparison link when no base export exists.
 
 The workflow's `GITHUB_TOKEN` cannot comment in the separate application repository,
 so configure `PR_COMMENT_TOKEN` in this repository. A separate comment job waits

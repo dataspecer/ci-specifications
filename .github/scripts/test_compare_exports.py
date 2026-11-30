@@ -64,9 +64,27 @@ class CompareExportsTests(unittest.TestCase):
         self.git("commit", "--quiet", "-m", "Publish updated baseline after PR",
                  "-m", "Docker image: ghcr.io/dataspecer/ws:branch-main")
         self.git("push", "origin", "branch-main")
+        base = self.git("rev-parse", "branch-main").decode().strip()
         body = self.compare()
         self.assertIn("The exported files are identical", body)
-        self.assertIn("compare/branch-main..pr-42", body)
+        self.assertIn(f"compare/{base}..pr-42", body)
+
+    def test_compare_link_keeps_baseline_when_branch_advances(self):
+        self.publish("branch-main", "baseline")
+        self.publish("pr-42", "changed exports")
+        base = self.git("rev-parse", "branch-main").decode().strip()
+        body = self.compare()
+        comparison = body.split("/compare/", 1)[1].split(")", 1)[0]
+        self.assertEqual(comparison, f"{base}..pr-42")
+        self.assertIn("0 added, 0 removed, and 1 modified", body)
+
+        self.git("checkout", "branch-main")
+        (self.source / "export.txt").write_text("changed exports")
+        self.git("add", "export.txt")
+        self.git("commit", "--quiet", "-m", "Advance baseline to match PR")
+        self.git("push", "origin", "branch-main")
+        self.assertEqual(self.git("diff", "--name-status", comparison), b"M\texport.txt\n")
+        self.assertEqual(self.git("diff", "--name-status", "branch-main..pr-42"), b"")
 
     def test_different_published_snapshots(self):
         self.publish("branch-main", "baseline")
@@ -77,6 +95,7 @@ class CompareExportsTests(unittest.TestCase):
         self.publish("pr-42", "exports")
         body = self.compare()
         self.assertIn("Comparison unavailable", body)
+        self.assertNotIn("/compare/", body)
         self.assertIn("Base branch tag <code>branch-main</code>: unavailable", body)
         self.assertIn("PR tag <code>pr-42</code>: <code>ghcr.io/dataspecer/ws:pr-42</code>", body)
 
